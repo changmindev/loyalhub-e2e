@@ -39,38 +39,38 @@ test.describe("쿠폰 발송", () => {
     await expect(dashboard.recentCoupon).toHaveText(String(BUCKETS.totalCustomers));
   });
 
-  test("🔴 발송을 눌러도 문자 요청이 나가지 않는다", async ({ app }) => {
+  test("🔴 발송을 눌러도 문자 요청이 나가지 않는다", async ({ app, baseURL }) => {
     // 이 저장소에서 가장 중요한 테스트다.
     //
     // 실제 발송은 건당 비용이 들고 발신번호 사전등록이 필요하다.
     // 무엇보다 남의 번호로 잘못 나가면 되돌릴 수 없다.
     // "안 나간다"는 주장이 아니라 **측정된 사실**이어야 한다.
     //
-    // 특정 경로(/api/send-sms)만 감시하지 않는다. 구현이 바뀌어 다른 주소로
-    // 나가기 시작하면 그 감시는 조용히 무력해진다. 바깥으로 나가는
-    // 모든 요청을 세고, 하나라도 있으면 어디로 갔는지 보여준다.
-    const outbound: string[] = [];
-    await app.route("**/*", async (route) => {
-      const url = route.request().url();
-      const isDocumentOrAsset =
-        url.startsWith(new URL(app.url() || "https://loyalhub-demo.vercel.app").origin) &&
-        !/\/api\//.test(url);
-      if (!isDocumentOrAsset) outbound.push(`${route.request().method()} ${url}`);
-      await route.continue();
-    });
-
+    // 특정 경로(/api/send-sms)만 감시하지 않는다. 주소 이름으로 거르는 것도 하지 않는다.
+    // 구현이 바뀌어 다른 이름의 주소로 나가기 시작하면 그런 감시는 조용히 무력해진다.
+    // 발송하는 동안 생긴 요청 중 '같은 출처의 GET 정적 자산'이 아닌 것은 전부 센다.
+    // 데모 모드는 발송 중 요청이 0건이다(실측) — 하나라도 생기면 어디로 갔는지 보여주며 실패한다.
+    const origin = new URL(baseURL!).origin;
     const coupon = await new CouponPage(app).open();
-    outbound.length = 0; // 화면을 여는 동안의 정적 자산 요청은 제외한다
+    await expect(coupon.historyItems).toHaveCount(BUCKETS.couponHistory);
+
+    const outbound: string[] = [];
+    app.on("request", (req) => {
+      const url = new URL(req.url());
+      const isStaticAsset =
+        req.method() === "GET" && url.origin === origin && !url.pathname.startsWith("/api/");
+      if (!isStaticAsset) outbound.push(`${req.method()} ${req.url()}`);
+    });
 
     await coupon.target("전체").click();
     await coupon.compose("문자 미발송 검증");
     await coupon.send.click();
 
-    // 이력이 남았다 = 발송 흐름이 실제로 끝까지 돌았다
+    // 이력이 남았다 = 발송 흐름이 실제로 끝까지 돌았다.
+    // 이걸 보지 않으면 '아무 일도 안 일어나서' 요청이 0건인 경우와 구분되지 않는다.
     await expect(coupon.historyItems.first()).toContainText("문자 미발송 검증");
 
-    const smsLike = outbound.filter((r) => /sms|message|send|알림|notify/i.test(r));
-    expect(smsLike, `문자로 보이는 요청이 나갔다:\n${smsLike.join("\n")}`).toHaveLength(0);
+    expect(outbound, `발송 중 바깥으로 나간 요청:\n${outbound.join("\n")}`).toEqual([]);
   });
 
   test("발송 결과를 '보냈다'고 말하지 않는다", async ({ app }) => {
