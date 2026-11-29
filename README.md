@@ -15,8 +15,10 @@ Node 22 만 있으면 됩니다. 대상이 공개 배포본이라 따로 띄울 
 git clone https://github.com/changmindev/loyalhub-e2e.git && cd loyalhub-e2e
 npm ci && npx playwright install chromium        # 리눅스는 --with-deps 를 붙입니다
 npx playwright test        # 27 passed, 약 6초 (브라우저 첫 설치 시간 제외)
-npm run report             # 테스트별 결과를 브라우저로 봅니다
+npm run report             # 테스트별 결과를 브라우저로 엽니다. Ctrl+C 로 닫습니다
 ```
+
+배포본에 실제로 접속하므로 시간은 네트워크에 따라 달라집니다. 새로 클론해 9번 돌렸을 때 7번은 5.5~6.1초였고, 13.5초와 3.3분이 한 번씩 있었습니다(모두 27 passed, 테스트 하나하나는 1초 이내).
 
 `npm run test:local` 은 로컬 dev 서버(`http://localhost:8080`)를 대상으로 같은 테스트를 돌립니다.
 배포본만 보면 머지 전에 확인할 방법이 없고, 로컬만 보면 실제로 배포된 것을 확인할 방법이 없어서
