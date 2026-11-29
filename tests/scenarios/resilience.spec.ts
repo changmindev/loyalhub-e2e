@@ -32,14 +32,38 @@ test.describe("고장 났을 때", () => {
     await expect(dashboard.totalCustomers).toHaveText("10");
   });
 
-  test("자산 로드가 실패해도 흰 화면으로 끝나지 않는다", async ({ app }) => {
+  test("화면이 렌더 중 죽어도 흰 화면 대신 오류 화면과 하단 메뉴가 남는다", async ({ app }) => {
     // 렌더 중 예외가 나면 React 는 트리 전체를 언마운트한다.
     // 그 결과가 흰 화면 하나뿐이면 사용자는 앱이 죽은 건지 느린 건지 모른다.
     // ErrorBoundary 가 그 범위를 화면 하나로 묶어야 한다.
-    const dashboard = await new DashboardPage(app).open();
-    await expect(dashboard.totalCustomers).toBeVisible();
+    //
+    // 예전 이 자리의 테스트는 정상 대시보드를 열고 글자가 있는지만 봤다 — 아무것도
+    // 고장 내지 않았으니 경계가 없어도 통과했다. 이제 실제로 렌더 예외를 일으킨다.
+    //
+    // 방법: 형태가 틀린 고객 한 명을 저장소에 넣는다. demoStore 는 customers 가
+    // 배열인지까지만 확인하므로 통과시키고, 목록 화면이 이름(null)으로 검색 필터를
+    // 돌리다 렌더 중에 TypeError 를 던진다. 앱 버전이 바뀌며 저장 형태가 달라지는
+    // 상황과 같은 종류의 고장이고, 제품에 테스트 전용 훅을 넣지 않아도 된다.
+    await app.addInitScript((k) => {
+      window.localStorage.setItem(
+        k,
+        JSON.stringify({
+          customers: [{ id: "broken", name: null, phone: null, grade: "VIP", visitCount: 1, lastVisit: "2026-01-01", memo: "" }],
+          coupons: [],
+        }),
+      );
+    }, STORAGE.demo);
+    const boundaryLogs: string[] = [];
+    app.on("console", (m) => {
+      if (m.type() === "error" && m.text().includes("[ErrorBoundary]")) boundaryLogs.push(m.text());
+    });
 
-    const bodyText = await app.locator("body").innerText();
-    expect(bodyText.trim().length, "화면에 아무것도 없으면 안 된다").toBeGreaterThan(0);
+    await app.goto("/customers");
+
+    await expect(app.getByTestId("error-boundary")).toBeVisible();
+    // 경계는 Routes 안쪽에 있다 — 하단 메뉴는 살아 있어야 다른 화면으로 빠져나갈 수 있다.
+    await expect(app.getByRole("navigation")).toBeVisible();
+    // 원인 추적용으로 콘솔에 남긴다는 앱의 약속(ErrorBoundary.componentDidCatch)
+    await expect.poll(() => boundaryLogs.length).toBeGreaterThan(0);
   });
 });
