@@ -1,7 +1,7 @@
 # loyalhub-e2e
 
 [LoyalHub](https://loyalhub-demo.vercel.app)(단골 관리 데모 앱) 배포본을 브라우저로 직접 눌러 보며 검사하는 자동 테스트 27건입니다.
-CI 가 매일 한 번 실행해서, 이 저장소를 건드리지 않아도 앱이 깨지면 그날 알 수 있습니다.
+CI 가 매일 한 번 실행하므로, 이 저장소에 변경이 없어도 앱 쪽이 깨지면 그날 실행에서 드러납니다.
 
 ```
 27 tests — 27 passed   (Chromium headless · 로컬 5.7초)
@@ -14,11 +14,11 @@ Node 22 만 있으면 됩니다. 대상이 공개 배포본이라 따로 띄울 
 ```bash
 git clone https://github.com/changmindev/loyalhub-e2e.git && cd loyalhub-e2e
 npm ci && npx playwright install chromium        # 리눅스는 --with-deps 를 붙입니다
-npx playwright test        # 27 passed, 약 6초 (브라우저 첫 설치 시간 제외)
+npx playwright test        # 27 passed
 npm run report             # 테스트별 결과를 브라우저로 엽니다. Ctrl+C 로 닫습니다
 ```
 
-배포본에 실제로 접속하므로 시간은 네트워크에 따라 달라집니다. 새로 클론해 9번 돌렸을 때 7번은 5.5~6.1초였고, 13.5초와 3.3분이 한 번씩 있었습니다(모두 27 passed, 테스트 하나하나는 1초 이내).
+보통 6초 안팎입니다(브라우저 첫 설치 제외). 배포본에 실제로 접속하므로 네트워크에 따라 늘어날 수 있습니다. 새 클론에서 9번 돌렸을 때 7번은 5.5~6.1초, 나머지는 13.5초와 3.3분이었고 모두 27 passed 였습니다.
 
 `npm run test:local` 은 로컬 dev 서버(`http://localhost:8080`)를 대상으로 같은 테스트를 돌립니다.
 배포본만 보면 머지 전에 확인할 방법이 없고, 로컬만 보면 실제로 배포된 것을 확인할 방법이 없어서
