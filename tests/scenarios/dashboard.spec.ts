@@ -24,7 +24,11 @@ test.describe("대시보드", () => {
   test("날짜를 ISO 타임스탬프 날것으로 노출하지 않는다", async ({ app }) => {
     // 대시보드 두 카드가 같은 sentAt 을 서로 다르게 표시하던 결함(D-18)을 고정한다.
     // 한쪽은 2026-09-12T05:10:15.074Z, 다른 쪽은 2026.09.12 였다.
-    await new DashboardPage(app).open();
+    const dashboard = await new DashboardPage(app).open();
+    // 데이터가 뜨기 전에 읽으면 '날짜가 아직 없어서' 통과한다. 쿠폰·고객 조회가
+    // 끝났다는 신호(카드 숫자)를 먼저 기다린다.
+    await expect(dashboard.recentCoupon).toHaveText(/\d/);
+    await expect(dashboard.totalCustomers).toHaveText(String(BUCKETS.totalCustomers));
     const body = await app.locator("body").innerText();
     expect(body, "화면에 ISO 타임스탬프가 새면 안 된다").not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:/);
   });

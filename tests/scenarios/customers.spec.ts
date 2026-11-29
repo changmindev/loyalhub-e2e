@@ -44,6 +44,7 @@ test.describe("단골 목록", () => {
 
   test("목록에서 상세로 들어가면 화면 맨 위에서 시작한다", async ({ app }) => {
     const page = await new CustomersPage(app).open("all");
+    await expect(page.items).toHaveCount(BUCKETS.totalCustomers); // 목록이 그려진 뒤에 스크롤한다
     await app.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const scrolled = await app.evaluate(() => Math.round(window.scrollY));
     expect(scrolled, "목록이 스크롤될 만큼 길어야 의미가 있는 테스트다").toBeGreaterThan(0);
@@ -57,8 +58,12 @@ test.describe("단골 목록", () => {
 
   test("뒤로 가면 보던 자리로 돌아온다", async ({ app }) => {
     const page = await new CustomersPage(app).open("all");
+    await expect(page.items).toHaveCount(BUCKETS.totalCustomers);
     await app.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const before = await app.evaluate(() => Math.round(window.scrollY));
+    // 목록이 그려지기 전에 스크롤하면 before 가 0 이 되고, 아래 단언(≥ before-1)은
+    // 복원이 전혀 안 돼도 참이 된다. 의미 있는 출발점인지 먼저 확인한다.
+    expect(before, "목록이 스크롤될 만큼 길어야 의미가 있는 테스트다").toBeGreaterThan(0);
 
     const names = await page.names();
     await page.openDetail(names[names.length - 1]);

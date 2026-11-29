@@ -10,9 +10,16 @@ on:
   schedule:
     - cron: "0 0 * * *"
 
+# 테스트는 저장소를 읽기만 한다. 기본 토큰 권한을 최소로 둔다.
+permissions:
+  contents: read
+
 jobs:
   e2e:
     runs-on: ubuntu-latest
+    # 정상 실행은 몇 분이면 끝난다. 배포본이 응답 없이 멈추면 기본값(6시간)까지
+    # 러너를 붙잡고 있게 되므로 상한을 둔다.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
