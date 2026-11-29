@@ -1,16 +1,25 @@
-import { test, expect, STORAGE } from "../fixtures";
+import { test, expect, STORAGE, BUCKETS } from "../fixtures";
 import { DashboardPage } from "../pages/dashboard.page";
-import { CustomersPage } from "../pages/customers.page";
+import { CouponPage } from "../pages/coupon.page";
 
 test.describe("고장 났을 때", () => {
   test("데모 데이터를 지우면 시드로 복구된다", async ({ app }) => {
-    const customers = await new CustomersPage(app).open("all");
-    await expect(customers.items).toHaveCount(10);
+    // 시드와 다른 상태를 먼저 만든다. 시드 그대로인 상태에서 지우고 다시 보면
+    // 복구가 됐는지 안 됐는지 구분할 수 없다.
+    const coupon = await new CouponPage(app).open();
+    await coupon.target("전체").click();
+    await coupon.compose("복구 검증");
+    await coupon.send.click();
+    await expect(coupon.historyItems).toHaveCount(BUCKETS.couponHistory + 1);
 
+    // 새로고침만으로는 사라지지 않아야 한다(저장이 실제로 됐다)
+    await app.reload();
+    await expect(coupon.historyItems).toHaveCount(BUCKETS.couponHistory + 1);
+
+    // 키를 지우면 시드로 돌아온다
     await app.evaluate((k) => window.localStorage.removeItem(k), STORAGE.demo);
     await app.reload();
-
-    await expect(customers.items).toHaveCount(10);
+    await expect(coupon.historyItems).toHaveCount(BUCKETS.couponHistory);
   });
 
   test("저장된 데모 데이터가 깨져 있어도 화면이 뜬다", async ({ app }) => {

@@ -22,7 +22,9 @@ test.describe("쿠폰 발송", () => {
     const coupon = await new CouponPage(app).open();
     await expect(coupon.historyItems).toHaveCount(BUCKETS.couponHistory);
 
-    await coupon.target("VIP").click();
+    // '전체'(10명)로 보낸다. 시드의 가장 최근 쿠폰이 VIP 3명이라, VIP 로 보내면
+    // 발송이 대시보드에 반영되지 않아도 '최근 쿠폰 3' 이 그대로 보여 통과해 버린다.
+    await coupon.target("전체").click();
     await coupon.compose("E2E 발송 검증");
     await coupon.send.click();
 
@@ -34,7 +36,7 @@ test.describe("쿠폰 발송", () => {
     await expect(coupon.historyItems.first()).not.toContainText("T");
 
     const dashboard = await new DashboardPage(app).open();
-    await expect(dashboard.recentCoupon).toHaveText(String(BUCKETS.vip));
+    await expect(dashboard.recentCoupon).toHaveText(String(BUCKETS.totalCustomers));
   });
 
   test("🔴 발송을 눌러도 문자 요청이 나가지 않는다", async ({ app }) => {

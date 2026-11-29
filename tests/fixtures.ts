@@ -41,10 +41,25 @@ export const BUCKETS = {
  * ⚠️ **반드시 페이지 로드 전에 심어야 한다.** `demoStore` 는 모듈 로드 시점에
  * localStorage 를 한 번만 읽는다. 로드 후에 바꾸면 반영되지 않는다.
  * 그래서 `addInitScript` 다.
+ *
+ * 🔴 **테스트당 한 번만 심는다.** `addInitScript` 는 같은 탭에서 `reload`·`goto` 할
+ * 때마다 다시 돈다. 예전에는 매번 시드로 되돌리고 로그인 키를 다시 넣어서,
+ * "새로고침해도 로그인이 유지된다"·"발송하면 대시보드가 바뀐다" 같은 테스트가
+ * 앱이 상태를 잃어도 통과했다(초기화가 그 자리를 대신 채웠다).
+ * 같은 탭 안에서만 살아남는 sessionStorage 에 표시를 남겨 첫 문서에서만 초기화한다.
+ * 이 표시는 테스트 쪽 이름(`loyalhub-e2e:`)이라 앱 계약과 섞이지 않는다.
  */
+const SEEDED_FLAG = "loyalhub-e2e:seeded";
+
 async function seedCleanSession(page: Page, { loggedIn = true } = {}) {
   await page.addInitScript(
-    ({ keys, shouldLogIn }) => {
+    ({ keys, shouldLogIn, flag }) => {
+      try {
+        if (window.sessionStorage.getItem(flag)) return;
+        window.sessionStorage.setItem(flag, "1");
+      } catch {
+        return; // about:blank 처럼 저장소가 없는 문서
+      }
       // 앞선 테스트가 남긴 데모 데이터를 지운다 → 시드로 복구된다
       window.localStorage.removeItem(keys.demo);
       if (shouldLogIn) {
@@ -53,7 +68,7 @@ async function seedCleanSession(page: Page, { loggedIn = true } = {}) {
         window.localStorage.removeItem(keys.loggedIn);
       }
     },
-    { keys: STORAGE, shouldLogIn: loggedIn },
+    { keys: STORAGE, shouldLogIn: loggedIn, flag: SEEDED_FLAG },
   );
 }
 
